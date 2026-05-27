@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DemandOS — Weekly Planning Grid</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111418;
+    --surface2: #161b22;
+    --border: #1e2530;
+    --border2: #2a3444;
+    --text: #c9d1d9;
+    --text-dim: #586374;
+    --text-bright: #e6edf3;
+    --accent: #58a6ff;
+    --accent2: #1f6feb;
+    --green: #3fb950;
+    --green-bg: rgba(63,185,80,0.12);
+    --amber: #d29922;
+    --amber-bg: rgba(210,153,34,0.12);
+    --red: #f85149;
+    --red-bg: rgba(248,81,73,0.12);
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent2);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 6px;
+    border-radius: 6px;
+  }
+
+  .logo-icon span {
+    background: white;
+    border-radius: 1px;
+    display: block;
+  }
+
+  .logo-text {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--text-bright);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 1px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .clock {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* ─── TOOLBAR ─── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toolbar-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  select, input[type="text"] {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  select:hover, input[type="text"]:hover { border-color: var(--accent2); }
+  select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+  .status-filters {
+    display: flex;
+    gap: 6px;
+  }
+
+  .status-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-size: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+    background: var(--bg);
+    letter-spacing: 0.5px;
+  }
+
+  .status-chip.active { border-color: var(--accent); background: rgba(88,166,255,0.08); color: var(--accent); }
+  .status-chip.paused { border-color: var(--amber); background: rgba(210,153,34,0.08); color: var(--amber); }
+  .status-chip.discontinued { border-color: var(--red); background: rgba(248,81,73,0.08); color: var(--red); }
+
+  .status-chip.disabled { opacity: 0.35; }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--accent2);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+
+  .spacer { flex: 1; }
+
+  /* ─── MAIN ─── */
+  .main {
+    display: flex;
+    height: calc(100vh - 113px);
+    overflow: hidden;
+  }
+
+  /* ─── GRID AREA ─── */
+  .grid-area {
+    flex: 1;
+    overflow: auto;
+    transition: margin-right 0.3s ease;
+  }
+
+  .grid-area.panel-open { margin-right: 360px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  th {
+    background: var(--surface);
+    padding: 10px 12px;
+    text-align: left;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--text); background: var(--surface2); }
+  th.sort-active { color: var(--accent); }
+
+  .sort-arrow { margin-left: 4px; opacity: 0.5; }
+  th.sort-active .sort-arrow { opacity: 1; }
+
+  tr.data-row {
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  tr.data-row:hover { background: var(--surface2); }
+  tr.data-row.selected { background: rgba(31,111,235,0.08); }
+
+  td {
+    padding: 9px 12px;
+    vertical-align: middle;
+  }
+
+  .item-name {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-bright);
+  }
+
+  .item-id {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-top: 1px;
+  }
+
+  .category-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border2);
+  }
+
+  .region-tag {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .status-badge::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+  }
+
+  .badge-active { background: var(--green-bg); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-active::before { background: var(--green); }
+  .badge-paused { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(210,153,34,0.3); }
+  .badge-paused::before { background: var(--amber); }
+  .badge-discontinued { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+  .badge-discontinued::before { background: var(--red); }
+
+  .demand-cell {
+    text-align: center;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 9px 8px;
+    position: relative;
+  }
+
+  .demand-cell .val {
+    position: relative;
+    z-index: 1;
+  }
+
+  .demand-cell.green { color: var(--green); background: var(--green-bg); }
+  .demand-cell.amber { color: var(--amber); background: var(--amber-bg); }
+  .demand-cell.red { color: var(--red); background: var(--red-bg); }
+
+  .total-cell {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-bright);
+    text-align: center;
+  }
+
+  /* Summary Row */
+  tr.summary-row {
+    background: var(--surface);
+    border-top: 2px solid var(--border2);
+    position: sticky;
+    bottom: 0;
+  }
+
+  tr.summary-row td {
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    font-size: 11px;
+    padding: 10px 8px;
+    border-top: 1px solid var(--border2);
+  }
+
+  tr.summary-row td.label {
+    text-align: left;
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding-left: 12px;
+    font-weight: 400;
+  }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  /* ─── DETAIL PANEL ─── */
+  .detail-panel {
+    position: fixed;
+    right: 0;
+    top: 113px;
+    bottom: 0;
+    width: 360px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow-y: auto;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .detail-panel.open {
+    transform: translateX(0);
+  }
+
+  .panel-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 2;
+  }
+
+  .panel-item-name {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-bright);
+    line-height: 1.2;
+  }
+
+  .panel-item-meta {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .close-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text-dim);
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .close-btn:hover { color: var(--text); background: var(--border2); }
+
+  .panel-body { padding: 16px 20px; flex: 1; }
+
+  .panel-section {
+    margin-bottom: 20px;
+  }
+
+  .panel-section-title {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--text-bright);
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.red { color: var(--red); }
+
+  .tracking-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 13px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .tracking-badge.on-target { background: var(--green-bg); color: var(--green); border: 1px solid rgba(63,185,80,0.3); }
+  .tracking-badge.below-target { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(210,153,34,0.3); }
+  .tracking-badge.at-risk { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
+
+  /* Mini chart */
+  .mini-chart {
+    height: 80px;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0 2px;
+    position: relative;
+  }
+
+  .chart-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .chart-bar {
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  .chart-label {
+    font-size: 8px;
+    color: var(--text-dim);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .target-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: rgba(88,166,255,0.4);
+    border-top: 1px dashed rgba(88,166,255,0.4);
+  }
+
+  .target-line-label {
+    position: absolute;
+    right: 2px;
+    font-size: 8px;
+    color: var(--accent);
+    opacity: 0.7;
+    transform: translateY(-100%);
+  }
+
+  /* Weekly values */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .week-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .week-item-label { font-size: 9px; color: var(--text-dim); }
+  .week-item-val { font-weight: 700; font-size: 13px; margin-top: 2px; }
+  .week-item-val.green { color: var(--green); }
+  .week-item-val.amber { color: var(--amber); }
+  .week-item-val.red { color: var(--red); }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    backdrop-filter: blur(3px);
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+  }
+
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 2;
+  }
+
+  .modal-title {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-bright);
+  }
+
+  .modal-body { padding: 20px 24px; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .form-row.single { grid-template-columns: 1fr; }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .form-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s;
+  }
+
+  .form-input:hover { border-color: var(--accent2); }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input.error { border-color: var(--red); }
+
+  .form-error {
+    font-size: 10px;
+    color: var(--red);
+    min-height: 14px;
+  }
+
+  .week-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .week-input-group { display: flex; flex-direction: column; gap: 4px; }
+  .week-input-label { font-size: 9px; color: var(--text-dim); text-align: center; }
+
+  .week-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 4px;
+    border-radius: 4px;
+    text-align: center;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .week-input:hover { border-color: var(--accent2); }
+  .week-input:focus { border-color: var(--accent); }
+  .week-input.error { border-color: var(--red); }
+
+  .form-section-title {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin: 16px 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+
+  .row-count {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div>
+      <div class="logo-text">DemandOS</div>
+      <div class="logo-sub">Weekly Planning Grid · PortPulse</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="clock" id="clock"></span>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <span class="toolbar-label">Category</span>
+    <select id="categoryFilter">
+      <option value="all">All Categories</option>
+      <option>Electronics</option>
+      <option>Textiles</option>
+      <option>Chemicals</option>
+      <option>Furniture</option>
+      <option>Pharma</option>
+    </select>
+  </div>
+
+  <div class="toolbar-group">
+    <span class="toolbar-label">Status</span>
+    <div class="status-filters">
+      <div class="status-chip active" data-status="active" onclick="toggleStatus(this)">● Active</div>
+      <div class="status-chip paused" data-status="paused" onclick="toggleStatus(this)">● Paused</div>
+      <div class="status-chip discontinued" data-status="discontinued" onclick="toggleStatus(this)">● Discontinued</div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <span class="row-count" id="rowCount">10 items</span>
+  <button class="btn btn-ghost" onclick="resetFilters()">↺ Reset</button>
+  <button class="btn" onclick="openAddModal()">＋ Add Item</button>
+</div>
+
+<div class="main">
+  <div class="grid-area" id="gridArea">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th style="width:160px">Item</th>
+          <th style="width:110px">Category</th>
+          <th style="width:70px">Region</th>
+          <th style="width:100px">Status</th>
+          <th class="sortable" data-week="0" onclick="sortByWeek(0)">W1 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="1" onclick="sortByWeek(1)">W2 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="2" onclick="sortByWeek(2)">W3 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="3" onclick="sortByWeek(3)">W4 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="4" onclick="sortByWeek(4)">W5 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="5" onclick="sortByWeek(5)">W6 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="6" onclick="sortByWeek(6)">W7 <span class="sort-arrow">↕</span></th>
+          <th class="sortable" data-week="7" onclick="sortByWeek(7)">W8 <span class="sort-arrow">↕</span></th>
+          <th style="width:70px;text-align:center">Total</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot id="tableFoot"></tfoot>
+    </table>
+  </div>
+
+  <!-- Detail Panel -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-item-name" id="panelName">—</div>
+        <div class="panel-item-meta" id="panelMeta">—</div>
+      </div>
+      <button class="close-btn" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal-overlay" id="addModal" onclick="handleModalClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Item</span>
+      <button class="close-btn" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Item Name *</label>
+          <input class="form-input" id="f-name" placeholder="e.g. Display Unit">
+          <span class="form-error" id="e-name"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target *</label>
+          <input class="form-input" id="f-target" type="number" min="1" placeholder="e.g. 100">
+          <span class="form-error" id="e-target"></span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select class="form-input" id="f-category">
+            <option value="">Select...</option>
+            <option>Electronics</option>
+            <option>Textiles</option>
+            <option>Chemicals</option>
+            <option>Furniture</option>
+            <option>Pharma</option>
+          </select>
+          <span class="form-error" id="e-category"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Region *</label>
+          <select class="form-input" id="f-region">
+            <option value="">Select...</option>
+            <option>North</option>
+            <option>South</option>
+            <option>East</option>
+            <option>West</option>
+          </select>
+          <span class="form-error" id="e-region"></span>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group">
+          <label class="form-label">Status *</label>
+          <select class="form-input" id="f-status">
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="discontinued">Discontinued</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-section-title">Weekly Demand Values (W1–W8)</div>
+      <div class="week-inputs">
+        <div class="week-input-group"><label class="week-input-label">W1</label><input class="week-input" id="w0" type="number" min="0" value="0"><span class="form-error" id="ew0"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W2</label><input class="week-input" id="w1" type="number" min="0" value="0"><span class="form-error" id="ew1"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W3</label><input class="week-input" id="w2" type="number" min="0" value="0"><span class="form-error" id="ew2"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W4</label><input class="week-input" id="w3" type="number" min="0" value="0"><span class="form-error" id="ew3"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W5</label><input class="week-input" id="w4" type="number" min="0" value="0"><span class="form-error" id="ew4"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W6</label><input class="week-input" id="w5" type="number" min="0" value="0"><span class="form-error" id="ew5"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W7</label><input class="week-input" id="w6" type="number" min="0" value="0"><span class="form-error" id="ew6"></span></div>
+        <div class="week-input-group"><label class="week-input-label">W8</label><input class="week-input" id="w7" type="number" min="0" value="0"><span class="form-error" id="ew7"></span></div>
+      </div>
+      <span class="form-error" id="e-weeks"></span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn" onclick="submitNewItem()">Add to Grid →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───
+let data = [
+  { id:1, category:"Electronics", region:"North", item:"Display Panels", weekly_demand:[120,135,98,150,160,142,130,155], target:140, status:"active" },
+  { id:2, category:"Textiles", region:"South", item:"Woven Fabric", weekly_demand:[80,75,90,85,70,88,92,78], target:85, status:"active" },
+  { id:3, category:"Chemicals", region:"East", item:"Solvent A", weekly_demand:[40,38,0,42,45,0,39,41], target:40, status:"paused" },
+  { id:4, category:"Furniture", region:"West", item:"Chair Frames", weekly_demand:[200,195,210,190,205,215,200,198], target:200, status:"active" },
+  { id:5, category:"Pharma", region:"North", item:"Base Compound X", weekly_demand:[55,60,58,62,57,61,59,63], target:60, status:"active" },
+  { id:6, category:"Electronics", region:"South", item:"Sensor Modules", weekly_demand:[300,310,290,320,315,300,325,310], target:310, status:"active" },
+  { id:7, category:"Textiles", region:"West", item:"Knit Rolls", weekly_demand:[65,0,0,70,68,0,72,66], target:68, status:"paused" },
+  { id:8, category:"Chemicals", region:"North", item:"Reagent B", weekly_demand:[22,25,23,0,0,0,0,0], target:22, status:"discontinued" },
+  { id:9, category:"Furniture", region:"East", item:"Table Tops", weekly_demand:[88,92,90,95,89,93,91,94], target:90, status:"active" },
+  { id:10, category:"Pharma", region:"South", item:"Tablet Binder", weekly_demand:[110,108,115,112,109,114,111,113], target:112, status:"active" }
+];
+
+let nextId = 11;
+let activeStatuses = new Set(['active','paused','discontinued']);
+let categoryFilter = 'all';
+let sortWeek = null;
+let sortAsc = true;
+let selectedId = null;
+
+// ─── HELPERS ───
+function getDemandClass(val, target) {
+  if (val === 0) return 'red';
+  const ratio = val / target;
+  if (ratio >= 0.9) return 'green';
+  if (ratio >= 0.5) return 'amber';
+  return 'red';
+}
+
+function getFilteredData() {
+  let rows = data.filter(d =>
+    activeStatuses.has(d.status) &&
+    (categoryFilter === 'all' || d.category === categoryFilter)
+  );
+  if (sortWeek !== null) {
+    rows = [...rows].sort((a, b) => {
+      const diff = a.weekly_demand[sortWeek] - b.weekly_demand[sortWeek];
+      return sortAsc ? diff : -diff;
+    });
+  }
+  return rows;
+}
+
+// ─── RENDER ───
+function render() {
+  const rows = getFilteredData();
+  const tbody = document.getElementById('tableBody');
+  const tfoot = document.getElementById('tableFoot');
+
+  // Update sort headers
+  document.querySelectorAll('th.sortable').forEach(th => {
+    const w = parseInt(th.dataset.week);
+    th.classList.toggle('sort-active', w === sortWeek);
+    const arrow = th.querySelector('.sort-arrow');
+    if (w === sortWeek) arrow.textContent = sortAsc ? '▲' : '▼';
+    else arrow.textContent = '↕';
+  });
+
+  // Table rows
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="13"><div class="no-results">
+      <div class="empty-icon">⊘</div>
+      <div>No items match the current filters</div>
+    </div></td></tr>`;
+  } else {
+    tbody.innerHTML = rows.map(row => {
+      const total = row.weekly_demand.reduce((a,b) => a+b, 0);
+      const isSelected = row.id === selectedId;
+      const badgeClass = `badge-${row.status}`;
+      const weekCells = row.weekly_demand.map(v =>
+        `<td class="demand-cell ${getDemandClass(v, row.target)}"><span class="val">${v}</span></td>`
+      ).join('');
+      return `<tr class="data-row${isSelected ? ' selected' : ''}" onclick="selectRow(${row.id})">
+        <td>
+          <div class="item-name">${row.item}</div>
+          <div class="item-id">#${String(row.id).padStart(4,'0')}</div>
+        </td>
+        <td><span class="category-tag">${row.category}</span></td>
+        <td><span class="region-tag">${row.region}</span></td>
+        <td><span class="status-badge ${badgeClass}">${row.status}</span></td>
+        ${weekCells}
+        <td class="total-cell">${total.toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Summary row
+  const colTotals = Array(8).fill(0);
+  rows.forEach(r => r.weekly_demand.forEach((v,i) => colTotals[i] += v));
+  const grandTotal = colTotals.reduce((a,b) => a+b, 0);
+  tfoot.innerHTML = `<tr class="summary-row">
+    <td class="label" colspan="4">∑ Visible Totals (${rows.length} items)</td>
+    ${colTotals.map(v => `<td>${v.toLocaleString()}</td>`).join('')}
+    <td style="color:var(--accent);font-family:var(--sans);font-weight:800">${grandTotal.toLocaleString()}</td>
+  </tr>`;
+
+  document.getElementById('rowCount').textContent = `${rows.length} item${rows.length !== 1 ? 's' : ''}`;
+}
+
+// ─── FILTER & SORT ───
+document.getElementById('categoryFilter').addEventListener('change', function() {
+  categoryFilter = this.value;
+  render();
+});
+
+function toggleStatus(el) {
+  const s = el.dataset.status;
+  if (activeStatuses.has(s)) {
+    if (activeStatuses.size === 1) return; // keep at least one
+    activeStatuses.delete(s);
+    el.classList.add('disabled');
+  } else {
+    activeStatuses.add(s);
+    el.classList.remove('disabled');
+  }
+  render();
+}
+
+function sortByWeek(week) {
+  if (sortWeek === week) {
+    if (!sortAsc) { sortWeek = null; }
+    else { sortAsc = false; }
+  } else {
+    sortWeek = week;
+    sortAsc = true;
+  }
+  render();
+}
+
+function resetFilters() {
+  categoryFilter = 'all';
+  activeStatuses = new Set(['active','paused','discontinued']);
+  sortWeek = null; sortAsc = true;
+  document.getElementById('categoryFilter').value = 'all';
+  document.querySelectorAll('.status-chip').forEach(el => el.classList.remove('disabled'));
+  render();
+}
+
+// ─── DETAIL PANEL ───
+function selectRow(id) {
+  selectedId = id;
+  render();
+  openPanel(id);
+}
+
+function openPanel(id) {
+  const row = data.find(d => d.id === id);
+  if (!row) return;
+
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('gridArea').classList.add('panel-open');
+
+  document.getElementById('panelName').textContent = row.item;
+  document.getElementById('panelMeta').textContent = `${row.category} · ${row.region} · #${String(row.id).padStart(4,'0')}`;
+
+  const avg = (row.weekly_demand.reduce((a,b) => a+b, 0) / 8).toFixed(1);
+  const zeroWeeks = row.weekly_demand.filter(v => v === 0).length;
+  const total = row.weekly_demand.reduce((a,b) => a+b, 0);
+
+  const avgRatio = parseFloat(avg) / row.target;
+  let trackingClass = 'on-target', trackingText = '✓ On Target';
+  if (avgRatio < 0.5) { trackingClass = 'at-risk'; trackingText = '⚠ At Risk'; }
+  else if (avgRatio < 0.9) { trackingClass = 'below-target'; trackingText = '↓ Below Target'; }
+
+  const maxDemand = Math.max(...row.weekly_demand);
+  const targetLinePos = maxDemand > 0 ? (row.target / maxDemand * 100) : 50;
+
+  const bars = row.weekly_demand.map((v, i) => {
+    const pct = maxDemand > 0 ? (v / maxDemand * 100) : 0;
+    const cls = getDemandClass(v, row.target);
+    const color = cls === 'green' ? 'var(--green)' : cls === 'amber' ? 'var(--amber)' : 'var(--red)';
+    return `<div class="chart-bar-wrap">
+      <div class="chart-bar" style="height:${pct}%;background:${color};opacity:0.8;min-height:2px"></div>
+      <span class="chart-label">W${i+1}</span>
+    </div>`;
+  }).join('');
+
+  const weekItems = row.weekly_demand.map((v, i) => {
+    const cls = getDemandClass(v, row.target);
+    return `<div class="week-item">
+      <div class="week-item-label">W${i+1}</div>
+      <div class="week-item-val ${cls}">${v}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('panelBody').innerHTML = `
+    <div class="panel-section">
+      <div class="tracking-badge ${trackingClass}">${trackingText}</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">Target</div>
+          <div class="stat-value">${row.target}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Avg/Week</div>
+          <div class="stat-value ${avgRatio >= 0.9 ? 'green' : avgRatio >= 0.5 ? 'amber' : 'red'}">${avg}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total (8W)</div>
+          <div class="stat-value">${total.toLocaleString()}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Zero Weeks</div>
+          <div class="stat-value ${zeroWeeks > 0 ? 'red' : 'green'}">${zeroWeeks}</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-section-title">Demand Trend</div>
+      <div class="mini-chart" id="miniChart">
+        ${bars}
+        <div class="target-line" style="bottom:${Math.min(targetLinePos,95)}%">
+          <span class="target-line-label">T=${row.target}</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-section-title">Weekly Breakdown</div>
+      <div class="week-grid">${weekItems}</div>
+    </div>
+  `;
+}
+
+function closePanel() {
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('gridArea').classList.remove('panel-open');
+  selectedId = null;
+  render();
+}
+
+// ─── ADD MODAL ───
+function openAddModal() {
+  document.getElementById('addModal').classList.add('open');
+  document.getElementById('f-name').focus();
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+  clearFormErrors();
+}
+
+function handleModalClick(e) {
+  if (e.target === document.getElementById('addModal')) closeAddModal();
+}
+
+function clearFormErrors() {
+  ['name','target','category','region','weeks'].forEach(f => {
+    const el = document.getElementById('e-' + f);
+    if (el) el.textContent = '';
+  });
+  for (let i = 0; i < 8; i++) {
+    document.getElementById(`ew${i}`).textContent = '';
+    document.getElementById(`w${i}`).classList.remove('error');
+  }
+  ['f-name','f-target','f-category','f-region'].forEach(id => {
+    document.getElementById(id).classList.remove('error');
+  });
+}
+
+function submitNewItem() {
+  clearFormErrors();
+  let valid = true;
+
+  const name = document.getElementById('f-name').value.trim();
+  const targetRaw = document.getElementById('f-target').value;
+  const category = document.getElementById('f-category').value;
+  const region = document.getElementById('f-region').value;
+  const status = document.getElementById('f-status').value;
+
+  if (!name) {
+    document.getElementById('e-name').textContent = 'Item name is required';
+    document.getElementById('f-name').classList.add('error');
+    valid = false;
+  }
+
+  const target = parseInt(targetRaw);
+  if (!targetRaw || isNaN(target) || target <= 0) {
+    document.getElementById('e-target').textContent = 'Must be a positive integer';
+    document.getElementById('f-target').classList.add('error');
+    valid = false;
+  }
+
+  if (!category) {
+    document.getElementById('e-category').textContent = 'Select a category';
+    document.getElementById('f-category').classList.add('error');
+    valid = false;
+  }
+
+  if (!region) {
+    document.getElementById('e-region').textContent = 'Select a region';
+    document.getElementById('f-region').classList.add('error');
+    valid = false;
+  }
+
+  const weekly = [];
+  for (let i = 0; i < 8; i++) {
+    const raw = document.getElementById(`w${i}`).value;
+    const val = parseInt(raw);
+    if (raw === '' || isNaN(val) || val < 0 || !Number.isInteger(val)) {
+      document.getElementById(`ew${i}`).textContent = '≥0';
+      document.getElementById(`w${i}`).classList.add('error');
+      valid = false;
+    } else {
+      weekly.push(val);
+    }
+  }
+
+  if (!valid) return;
+
+  const newItem = { id: nextId++, category, region, item: name, weekly_demand: weekly, target, status };
+  data.push(newItem);
+
+  // Save to localStorage
+  try { localStorage.setItem('demandos_items', JSON.stringify(data)); } catch(e) {}
+
+  closeAddModal();
+  render();
+
+  // Reset form
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-target').value = '';
+  document.getElementById('f-category').value = '';
+  document.getElementById('f-region').value = '';
+  document.getElementById('f-status').value = 'active';
+  for (let i = 0; i < 8; i++) document.getElementById(`w${i}`).value = '0';
+}
+
+// ─── KEYBOARD ───
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('addModal').classList.contains('open')) closeAddModal();
+    else if (document.getElementById('detailPanel').classList.contains('open')) closePanel();
+  }
+});
+
+// ─── CLOCK ───
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US', { hour12: false, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── LOAD PERSISTED DATA ───
+try {
+  const saved = localStorage.getItem('demandos_items');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.length >= 10) {
+      data = parsed;
+      nextId = Math.max(...data.map(d => d.id)) + 1;
+    }
+  }
+} catch(e) {}
+
+// ─── INIT ───
+render();
+</script>
+</body>
+</html>
